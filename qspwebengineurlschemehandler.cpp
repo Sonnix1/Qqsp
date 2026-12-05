@@ -48,6 +48,95 @@ void QspWebEngineUrlSchemeHandler::requestStarted(QWebEngineUrlRequestJob *reque
                 replystr.append("<link rel=\"stylesheet\" type=\"text/css\" href=\"custom.css\">\n");
             replystr.append("<script src=\"qrc:///qtwebchannel/qwebchannel.js\"></script>\n");
             replystr.append("<script type=\"text/javascript\"> \nvar qsp; \ndocument.addEventListener(\"DOMContentLoaded\", function () { \nnew QWebChannel(qt.webChannelTransport, function(channel) { \nqsp = channel.objects.qsp; \n}); \n});\n</script>\n");
+            replystr.append(QString::fromUtf8(R"QQSPMEDIA(<script>
+(function () {
+    'use strict';
+    if (window.__qqspMediaFragmentsV3) return;
+    var states = new WeakMap(), sources = new WeakMap();
+    var selector = 'video';
+    window.__qqspMediaFragmentsV3 = {version:3, inspect:function(v){return states.get(v);}};
+    function parse(raw) {
+        var m = /^(.*?)\s*(?:#|%23)(?:t\s*=\s*)?(?:npt:)?(\d+(?:\.\d+)?)(?:\s*,\s*(\d+(?:\.\d+)?))?\s*$/i.exec(raw || '');
+        if (!m || !m[1]) return null;
+        var a=Number(m[2]), b=m[3]===undefined?Infinity:Number(m[3]);
+        return isFinite(a) && b>a ? {clean:m[1].trim(),start:a,end:b}:null;
+    }
+    function read(el) {
+        var raw=el.getAttribute('src'), old=sources.get(el), r=parse(raw);
+        if (r) {
+            sources.set(el,r);
+            el.setAttribute('src',r.clean);
+            return r;
+        }
+        if (old && raw===old.clean) return old;
+        sources.delete(el); return null;
+    }
+    function clear(v) {
+        var s=states.get(v);
+        if (!s) return;
+        clearInterval(s.timer); states.delete(v);
+        if (s.loop) v.loop=true;
+    }
+    function play(v) {var p=v.play(); if(p && p.catch) p.catch(function(){});}
+    function seek(v,t) {try {v.currentTime=t; return true;} catch(e){return false;}}
+    function init(v,s) {
+        if(s.ready || v.readyState<1 || !isFinite(v.duration)) return;
+        if(s.range.start>=v.duration) {v.pause(); clear(v); return;}
+        s.start=s.range.start; s.end=Math.min(s.range.end,v.duration);
+        if (!seek(v,s.start)) return;
+        s.ready=true;
+        if (v.autoplay) play(v);
+    }
+    function refresh(v) {
+        if (!v.isConnected) return;
+        var direct=v.getAttribute('src'), r=null, changed=false;
+        if (direct!==null) {r=read(v); changed=!!parse(direct);}
+        else {
+            var list=v.querySelectorAll('source[src]');
+            // Support a selected source or the first source until selection is known.
+            for(var i=0;i<list.length;i++) {
+                var before=list[i].getAttribute('src'), rr=read(list[i]);
+                if(parse(before)) changed=true;
+                if(v.currentSrc && list[i].src===v.currentSrc.split('#')[0]) {r=rr; break;}
+                if(i===0) r=rr;
+            }
+        }
+        var old=states.get(v);
+        // Explicit inline handlers take precedence; ordinary videos are never altered.
+        if (!r) {if(old) clear(v); return;}
+        if (old && old.range===r && !changed) {init(v,old); return;}
+        if(old) clear(v);
+        var s={range:r,loop:v.loop,ready:false,timer:0};
+        states.set(v,s); v.loop=false;
+        // Reload after stripping the fragment, even if a previous request completed.
+        if(changed) v.load();
+        s.timer=setInterval(function(){
+            if(!v.isConnected || states.get(v)!==s){clearInterval(s.timer);return;}
+            if(!s.ready){init(v,s);return;}
+            if(v.seeking) return;
+            if(v.currentTime>=s.end || v.ended){
+                if(s.loop){seek(v,s.start);if(v.ended) play(v);}
+                else if(!v.paused){v.pause();seek(v,s.end);}
+            }
+        },50);
+        init(v,s);
+    }
+    function scan(n) {
+        if(n.nodeType!==1 && n.nodeType!==9) return;
+        if(n.matches && n.matches('video')) refresh(n);
+        if(n.matches && n.matches('source')) {var v=n.closest('video');if(v)refresh(v);}
+        var vs=n.querySelectorAll(selector);for(var i=0;i<vs.length;i++)refresh(vs[i]);
+    }
+    document.addEventListener('loadedmetadata',function(e){if(e.target.tagName==='VIDEO') refresh(e.target);},true);
+    document.addEventListener('play',function(e){var v=e.target,s=states.get(v);if(s && s.ready && v.currentTime>=s.end)seek(v,s.start);},true);
+    document.addEventListener('ended',function(e){var v=e.target,s=states.get(v);if(s && s.ready && s.loop){seek(v,s.start);play(v);}},true);
+    new MutationObserver(function(records){records.forEach(function(r){
+        if(r.type==='attributes') scan(r.target);
+        else {if(r.target.tagName==='VIDEO')refresh(r.target);for(var i=0;i<r.addedNodes.length;i++)scan(r.addedNodes[i]);}
+    });}).observe(document,{subtree:true,childList:true,attributes:true,attributeFilter:['src']});
+    document.addEventListener('DOMContentLoaded',function(){scan(document);});
+    window.addEventListener('pagehide',function(){var vs=document.querySelectorAll('video');for(var i=0;i<vs.length;i++)clear(vs[i]);});
+})();</script>)QQSPMEDIA"));
             replystr.append(m_head);
             replystr.append("</head>\n<body>\n");
             replystr.append(m_text);
