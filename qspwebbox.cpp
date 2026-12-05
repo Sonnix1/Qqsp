@@ -1,3 +1,4 @@
+#include <QRegularExpression>
 #include "qspwebbox.h"
 
 #include <QFileInfo>
@@ -99,7 +100,8 @@ void QspWebBox::RefreshUI(bool isScroll)
             text.append(str.mid(copypos, startIndex + 6 - copypos));
             if(!str.mid(startIndex, endIndex - startIndex).contains("autoplay", Qt::CaseInsensitive))
                 text.append(" autoplay");
-            if(!str.mid(startIndex, endIndex - startIndex).contains("loop", Qt::CaseInsensitive))
+            if(!str.mid(startIndex, endIndex - startIndex).contains("loop", Qt::CaseInsensitive) &&
+               !str.mid(startIndex, endIndex - startIndex).contains(QRegularExpression(QStringLiteral(R"QQSPRX((?:#|%23)(?:t\s*=\s*)?(?:npt:)?\d+(?:\.\d+)?(?:\s*,\s*\d+(?:\.\d+)?)?\s*["'])QQSPRX"), QRegularExpression::CaseInsensitiveOption)))
                 text.append(" loop");
             text.append(str.mid(startIndex + 6, endIndex - startIndex - 6));
             copypos = endIndex;

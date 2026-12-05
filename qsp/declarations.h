@@ -46,7 +46,11 @@ typedef uint16_t char16_t;
 
 #include "bindings/bindings_config.h"
 #include "qsp.h"
+#ifdef QQSP_EXTERNAL_ONIGURUMA
+#include <oniguruma.h>
+#else
 #include "onig/oniguruma.h"
+#endif
 
 #ifndef QSP_DEFINES
 	#define QSP_DEFINES
