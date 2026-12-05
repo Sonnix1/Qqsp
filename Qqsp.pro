@@ -247,3 +247,59 @@ win32:RC_ICONS += icons/logo.ico
 win32:QMAKE_TARGET_COMPANY = Qqsp
 win32:QMAKE_TARGET_DESCRIPTION = Qqsp
 win32:QMAKE_TARGET_PRODUCT = Qqsp
+
+# Optional externally built Oniguruma (static).
+contains(CONFIG, external_oniguruma) {
+    isEmpty(ONIG_INCLUDE): error(ONIG_INCLUDE is required)
+    isEmpty(ONIG_LIB): error(ONIG_LIB is required)
+    DEFINES += QQSP_EXTERNAL_ONIGURUMA ONIG_STATIC
+    INCLUDEPATH += $$quote($$ONIG_INCLUDE)
+    LIBS += $$quote($$ONIG_LIB)
+    SOURCES -= qsp/onig/regcomp.c
+    HEADERS -= qsp/onig/regcomp.c
+    SOURCES -= qsp/onig/regenc.c
+    HEADERS -= qsp/onig/regenc.c
+    SOURCES -= qsp/onig/regerror.c
+    HEADERS -= qsp/onig/regerror.c
+    SOURCES -= qsp/onig/regexec.c
+    HEADERS -= qsp/onig/regexec.c
+    SOURCES -= qsp/onig/regparse.c
+    HEADERS -= qsp/onig/regparse.c
+    SOURCES -= qsp/onig/regsyntax.c
+    HEADERS -= qsp/onig/regsyntax.c
+    SOURCES -= qsp/onig/regtrav.c
+    HEADERS -= qsp/onig/regtrav.c
+    SOURCES -= qsp/onig/regversion.c
+    HEADERS -= qsp/onig/regversion.c
+    SOURCES -= qsp/onig/st.c
+    HEADERS -= qsp/onig/st.c
+    SOURCES -= qsp/onig/enc/ascii.c
+    HEADERS -= qsp/onig/enc/ascii.c
+    SOURCES -= qsp/onig/enc/cp1251.c
+    HEADERS -= qsp/onig/enc/cp1251.c
+    SOURCES -= qsp/onig/enc/koi8_r.c
+    HEADERS -= qsp/onig/enc/koi8_r.c
+    SOURCES -= qsp/onig/enc/unicode.c
+    HEADERS -= qsp/onig/enc/unicode.c
+    SOURCES -= qsp/onig/enc/utf16_be.c
+    HEADERS -= qsp/onig/enc/utf16_be.c
+    SOURCES -= qsp/onig/enc/utf16_le.c
+    HEADERS -= qsp/onig/enc/utf16_le.c
+    SOURCES -= qsp/onig/enc/utf32_be.c
+    HEADERS -= qsp/onig/enc/utf32_be.c
+    SOURCES -= qsp/onig/enc/utf32_le.c
+    HEADERS -= qsp/onig/enc/utf32_le.c
+    SOURCES -= qsp/onig/config.h
+    HEADERS -= qsp/onig/config.h
+    SOURCES -= qsp/onig/oniguruma.h
+    HEADERS -= qsp/onig/oniguruma.h
+    SOURCES -= qsp/onig/regenc.h
+    HEADERS -= qsp/onig/regenc.h
+    SOURCES -= qsp/onig/regint.h
+    HEADERS -= qsp/onig/regint.h
+    SOURCES -= qsp/onig/regparse.h
+    HEADERS -= qsp/onig/regparse.h
+    SOURCES -= qsp/onig/st.h
+    HEADERS -= qsp/onig/st.h
+    QMAKE_POST_LINK =
+}
